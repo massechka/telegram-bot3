@@ -9,10 +9,10 @@ print("🚀 Запуск бота...")
 # ==========================================
 # 🔥 ВАШИ ДАННЫЕ (исправлены):
 # ==========================================
-BOT_TOKEN = "8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4"
-CHANNEL_ID = "-1004393648334"  # ⚠️ ПРОВЕРЬТЕ ЭТО ЧЕРЕЗ @getmyid_bot
-SELLER_ID = "7389526173"       # ⚠️ ПРОВЕРЬТЕ ЭТО (ID @iadza)
-WEBAPP_URL = "https://keen-pika-acbb17.netlify.app"  # ⚠️ УБРАЛ СЛЕШ В КОНЦЕ
+BOT_TOKEN = 8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4
+CHANNEL_ID = -1004393648334  # ⚠️ ПРОВЕРЬТЕ ЭТО ЧЕРЕЗ @getmyid_bot
+SELLER_ID = 7389526173       # ⚠️ ПРОВЕРЬТЕ ЭТО (ID @iadza)
+WEBAPP_URL = https://keen-pika-acbb17.netlify.app  # ⚠️ УБРАЛ СЛЕШ В КОНЦЕ
 # ==========================================
 
 print(f"✅ Токен: {'ДА' if BOT_TOKEN else 'НЕТ'}")
