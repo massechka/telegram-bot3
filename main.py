@@ -2,6 +2,7 @@ import telebot
 import os
 import time
 import json
+from datetime import datetime, timezone, timedelta
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo
 
 print("🚀 Запуск бота FluxShop...")
@@ -13,14 +14,16 @@ BOT_TOKEN = "8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4"
 CHANNEL_ID = "-1004393648334"
 SELLER_ID = "7389526173"  # @iadza
 WEBAPP_URL = "https://keen-pika-acbb17.netlify.app"
+RULES_URL = "https://fluxsshops.netlify.app"
 # ==========================================
 
 print(f"✅ Токен: {'ДА' if BOT_TOKEN else 'НЕТ'}")
 print(f"✅ CHANNEL_ID: {'ДА' if CHANNEL_ID else 'НЕТ'}")
 print(f"✅ SELLER_ID: {'ДА' if SELLER_ID else 'НЕТ'}")
 print(f"✅ WEBAPP_URL: {'ДА' if WEBAPP_URL else 'НЕТ'}")
+print(f"✅ RULES_URL: {'ДА' if RULES_URL else 'НЕТ'}")
 
-if not all([BOT_TOKEN, CHANNEL_ID, SELLER_ID, WEBAPP_URL]):
+if not all([BOT_TOKEN, CHANNEL_ID, SELLER_ID, WEBAPP_URL, RULES_URL]):
     print("❌ ОШИБКА: Не все данные введены!")
     exit(1)
 
@@ -32,6 +35,12 @@ try:
     print("✅ Webhook удалён")
 except Exception as e:
     print(f"⚠️ Не удалось удалить webhook: {e}")
+
+# --- ВРЕМЯ ПО МСК ---
+def get_msk_time():
+    msk = timezone(timedelta(hours=3))
+    now = datetime.now(msk)
+    return now.strftime("%d.%m.%Y %H:%M:%S")
 
 # --- КНОПКИ ---
 
@@ -133,8 +142,7 @@ def all_messages(message):
         elif text == "📋 Правила":
             bot.send_message(
                 message.chat.id,
-                "📋 Правила покупки и гарантии:\n"
-                "https://fluxsahops.netlify.app/rules.html"
+                f"📋 Правила покупки и гарантии:\n{RULES_URL}"
             )
         elif text == "📞 Связаться с продавцом":
             bot.send_message(
@@ -201,23 +209,30 @@ def handle_webapp_data(message):
         if data.get('action') == 'order':
             product = data.get('product', 'Неизвестно')
             price = data.get('price', '0')
+            
+            # Данные пользователя
             username = message.from_user.username or f"user_{user_id}"
             first_name = message.from_user.first_name or ''
             last_name = message.from_user.last_name or ''
+            full_name = f"{first_name} {last_name}".strip() or "Без имени"
+            msk_time = get_msk_time()
             
+            # Заказ продавцу
             order_text = f"""📦 НОВЫЙ ЗАКАЗ!
 
-👤 Покупатель: @{username} (ID: {user_id})
-📛 Имя: {first_name} {last_name}
+👤 Покупатель: @{username}
+🆔 ID: {user_id}
+📛 Имя: {full_name}
 🛒 Товар: {product}
 ⭐ Цена: {price} Stars
-🕐 Время: {time.strftime('%Y-%m-%d %H:%M:%S')}
+🕐 Время (МСК): {msk_time}
 
 💳 Оплата на @iadza"""
             
             bot.send_message(SELLER_ID, order_text)
             print(f"✅ Заказ отправлен продавцу {SELLER_ID}")
             
+            # Подтверждение покупателю
             bot.send_message(
                 user_id,
                 f"✅ Заказ на {product} принят!\n\n"
