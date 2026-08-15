@@ -1,6 +1,7 @@
 import telebot
 import os
 import time
+from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 print("🚀 Загрузка переменных окружения...")
 
@@ -12,11 +13,22 @@ print(f"✅ CHANNEL_ID загружен: {'ДА' if CHANNEL_ID else 'НЕТ'}")
 
 if not BOT_TOKEN or not CHANNEL_ID:
     print("❌ ОШИБКА: Не удалось загрузить переменные окружения!")
-    print("❌ Проверьте, что в Render добавлены BOT_TOKEN и CHANNEL_ID")
     exit(1)
 
 bot = telebot.TeleBot(BOT_TOKEN)
 print("🤖 Бот создан")
+
+# Список стран
+COUNTRIES = """
+🇺🇸 - Сша (+1)
+🇮🇳 - Индия (+91)
+🇵🇭 - Филлипины (+63)
+🇨🇴 - Колумбия (+57)
+🇳🇮 - Никарагуа (+505)
+🇮🇷 - Иран (+98)
+🇲🇽 - Мексика (+52)
+🇧🇩 - Бангалдеш (+880)
+"""
 
 def is_subscribed(user_id):
     try:
@@ -29,26 +41,71 @@ def is_subscribed(user_id):
         print(f"❌ Ошибка проверки подписки: {e}")
         return False
 
-@bot.message_handler(func=lambda message: True)
-def all_messages(message):
-    print(f"📨 Получено сообщение от {message.from_user.id}: {message.text}")
-    try:
-        if is_subscribed(message.from_user.id):
-            bot.reply_to(message, "Здравствуйте, вот что есть в наличии")
-            print("✅ Ответ отправлен")
-        else:
-            keyboard = telebot.types.InlineKeyboardMarkup()
-            btn = telebot.types.InlineKeyboardButton("📢 Подписаться на канал", url="https://t.me/FluxSshop")
-            keyboard.add(btn)
-            bot.send_message(message.chat.id, "Подпишитесь на канал для доступа.", reply_markup=keyboard)
-            print("❌ Пользователь не подписан")
-    except Exception as e:
-        print(f"❌ Ошибка при обработке сообщения: {e}")
+# Кнопка "Проверить подписку"
+def get_check_button():
+    keyboard = InlineKeyboardMarkup()
+    btn = InlineKeyboardButton("✅ Проверить подписку", callback_data="check_subscription")
+    keyboard.add(btn)
+    return keyboard
 
+# Кнопка "Подписаться на канал"
+def get_subscribe_button():
+    keyboard = InlineKeyboardMarkup()
+    btn = InlineKeyboardButton("📢 Подписаться на канал", url="https://t.me/FluxSshop")  # ЗАМЕНИТЕ на ваш канал
+    keyboard.add(btn)
+    return keyboard
+
+# Обработчик команды /start
 @bot.message_handler(commands=['start'])
 def start_command(message):
     print(f"📨 Получена команда /start от {message.from_user.id}")
-    all_messages(message)
+    user_id = message.from_user.id
+    
+    if is_subscribed(user_id):
+        bot.send_message(message.chat.id, f"Здравствуйте, вот что есть в наличии:\n{COUNTRIES}")
+    else:
+        bot.send_message(
+            message.chat.id,
+            "Для доступа к списку стран, пожалуйста, подпишитесь на наш канал.",
+            reply_markup=get_subscribe_button()
+        )
+
+# Обработчик нажатия на инлайн-кнопку
+@bot.callback_query_handler(func=lambda call: True)
+def handle_callback(call):
+    print(f"📨 Нажата кнопка: {call.data} от {call.from_user.id}")
+    
+    if call.data == "check_subscription":
+        user_id = call.from_user.id
+        
+        if is_subscribed(user_id):
+            bot.edit_message_text(
+                chat_id=call.message.chat.id,
+                message_id=call.message.message_id,
+                text=f"✅ Подписка подтверждена!\n\nЗдравствуйте, вот что есть в наличии:\n{COUNTRIES}"
+            )
+        else:
+            bot.edit_message_text(
+                chat_id=call.message.chat.id,
+                message_id=call.message.message_id,
+                text="❌ Вы ещё не подписались на канал. Пожалуйста, подпишитесь и нажмите 'Проверить подписку' снова.",
+                reply_markup=get_subscribe_button()
+            )
+
+# Обработчик всех текстовых сообщений
+@bot.message_handler(func=lambda message: True)
+def all_messages(message):
+    print(f"📨 Получено сообщение от {message.from_user.id}: {message.text}")
+    user_id = message.from_user.id
+    
+    if is_subscribed(user_id):
+        bot.send_message(message.chat.id, f"Здравствуйте, вот что есть в наличии:\n{COUNTRIES}")
+    else:
+        bot.send_message(
+            message.chat.id,
+            "Для доступа к списку стран, пожалуйста, подпишитесь на наш канал.",
+            reply_markup=get_subscribe_button()
+        )
 
 print("🔄 Запуск polling...")
 while True:
