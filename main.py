@@ -7,7 +7,7 @@ from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, KeyboardBu
 print("🚀 Запуск бота...")
 
 # ==========================================
-# 🔥 ВАШИ ДАННЫЕ (исправлены):
+# 🔥 ВАШИ ДАННЫЕ:
 # ==========================================
 BOT_TOKEN = "8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4"
 CHANNEL_ID = "-1004393648334"
@@ -177,13 +177,20 @@ def check_subscription(call):
     except Exception as e:
         print(f"❌ Ошибка в check_subscription: {e}")
 
-# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ ---
+# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ (ИСПРАВЛЕН) ---
 
 @bot.message_handler(content_types=['web_app_data'])
 def handle_webapp_data(message):
     try:
         print(f"📨 Данные из Mini App от {message.from_user.id}")
         user_id = message.from_user.id
+        
+        # ПОЛУЧАЕМ ДАННЫЕ ПОЛЬЗОВАТЕЛЯ НАПРЯМУЮ ОТ БОТА
+        user = message.from_user
+        username = user.username or f"user_{user_id}"
+        first_name = user.first_name or ""
+        last_name = user.last_name or ""
+        full_name = f"{first_name} {last_name}".strip() or "Без имени"
         
         if not is_subscribed(user_id):
             bot.send_message(
@@ -199,11 +206,12 @@ def handle_webapp_data(message):
         if data.get('action') == 'order':
             country = data.get('country', 'Неизвестно')
             code = data.get('code', '')
-            username = data.get('username', 'Неизвестно')
             
+            # ФОРМИРУЕМ ЗАКАЗ С USERNAME
             order_text = f"""📦 НОВЫЙ ЗАКАЗ!
 
 👤 Покупатель: @{username} (ID: {user_id})
+📛 Имя: {full_name}
 🌍 Страна: {country}
 📱 Код: {code}
 🕐 Время: {time.strftime('%Y-%m-%d %H:%M:%S')}"""
