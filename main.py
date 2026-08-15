@@ -10,22 +10,31 @@ print("🚀 Загрузка переменных окружения...")
 BOT_TOKEN = os.getenv('BOT_TOKEN')
 CHANNEL_ID = os.getenv('CHANNEL_ID')
 SELLER_ID = os.getenv('SELLER_ID')
-# ЭТА ПЕРЕМЕННАЯ — ССЫЛКА НА ВАШЕ МИНИ-ПРИЛОЖЕНИЕ ИЗ NETLIFY
-WEBAPP_URL = os.getenv('WEBAPP_URL') 
+WEBAPP_URL = os.getenv('WEBAPP_URL')
 
 print(f"✅ Токен загружен: {'ДА' if BOT_TOKEN else 'НЕТ'}")
 print(f"✅ CHANNEL_ID загружен: {'ДА' if CHANNEL_ID else 'НЕТ'}")
 print(f"✅ SELLER_ID загружен: {'ДА' if SELLER_ID else 'НЕТ'}")
 print(f"✅ WEBAPP_URL загружен: {'ДА' if WEBAPP_URL else 'НЕТ'}")
 
-# Проверка, что все переменные есть
 if not all([BOT_TOKEN, CHANNEL_ID, SELLER_ID, WEBAPP_URL]):
-    print("❌ ОШИБКА: Не все переменные загружены! Проверьте Render.")
-    print("❌ Убедитесь, что добавили WEBAPP_URL")
+    print("❌ ОШИБКА: Не все переменные загружены!")
     exit(1)
 
 bot = telebot.TeleBot(BOT_TOKEN)
 print("🤖 Бот создан")
+
+# --- СПИСОК СТРАН ---
+COUNTRIES_LIST = """
+🇺🇸 - Сша (+1)
+🇮🇳 - Индия (+91)
+🇵🇭 - Филлипины (+63)
+🇨🇴 - Колумбия (+57)
+🇳🇮 - Никарагуа (+505)
+🇮🇷 - Иран (+98)
+🇲🇽 - Мексика (+52)
+🇧🇩 - Бангалдеш (+880)
+"""
 
 # --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
@@ -38,26 +47,50 @@ def is_subscribed(user_id):
         print(f"❌ Ошибка проверки подписки: {e}")
         return False
 
+# --- КНОПКИ ---
+
 def get_subscribe_button():
-    """Кнопка подписки на канал"""
+    """Кнопка подписки на канал @fluxsshop"""
     keyboard = InlineKeyboardMarkup()
-    btn = InlineKeyboardButton("📢 Подписаться на канал", url="https://t.me/FluxSshop")  # ЗАМЕНИТЕ
+    btn = InlineKeyboardButton("📢 Подписаться на канал", url="https://t.me/fluxsshop")
+    keyboard.add(btn)
+    return keyboard
+
+def get_check_button():
+    """Кнопка проверки подписки"""
+    keyboard = InlineKeyboardMarkup()
+    btn = InlineKeyboardButton("✅ Проверить подписку", callback_data="check_sub")
     keyboard.add(btn)
     return keyboard
 
 def get_webapp_button():
     """Кнопка для открытия мини-приложения"""
     keyboard = ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=False)
-    # Создаем кнопку с типом WebApp и передаем нашу ссылку
     btn = KeyboardButton("🛒 Сделать заказ", web_app=WebAppInfo(WEBAPP_URL))
     keyboard.add(btn)
     return keyboard
 
+def get_webapp_inline_button():
+    """Инлайн-кнопка для открытия мини-приложения (под сообщением)"""
+    keyboard = InlineKeyboardMarkup()
+    btn = InlineKeyboardButton("🚀 Перейти в мини-приложение", web_app=WebAppInfo(WEBAPP_URL))
+    keyboard.add(btn)
+    return keyboard
+
 def get_buy_button():
-    """Кнопка 'Купить' для связи с продавцом (старая логика)"""
+    """Кнопка 'Купить' для связи с продавцом"""
     keyboard = InlineKeyboardMarkup()
     btn = InlineKeyboardButton("🛒 Купить", url="https://t.me/iadza")
     keyboard.add(btn)
+    return keyboard
+
+def get_main_menu():
+    """Главное меню для подписанных пользователей"""
+    keyboard = ReplyKeyboardMarkup(resize_keyboard=True, row_width=1)
+    btn1 = KeyboardButton("🛒 Сделать заказ", web_app=WebAppInfo(WEBAPP_URL))
+    btn2 = KeyboardButton("📋 Список стран")
+    btn3 = KeyboardButton("🛒 Купить (связь с продавцом)")
+    keyboard.add(btn1, btn2, btn3)
     return keyboard
 
 # --- ОБРАБОТЧИКИ КОМАНД ---
@@ -69,19 +102,31 @@ def start_command(message):
     user_id = message.from_user.id
     
     if is_subscribed(user_id):
-        # Если подписан, показываем кнопку с мини-приложением
+        # ОТПРАВЛЯЕМ ПРИВЕТСТВИЕ + ССЫЛКУ НА МИНИ-ПРИЛОЖЕНИЕ
         bot.send_message(
             message.chat.id,
-            "Здравствуйте! Нажмите кнопку ниже, чтобы выбрать страну и сделать заказ:",
-            reply_markup=get_webapp_button()
+            "👋 Здравствуйте, перейдите пожалуйста в мини приложение.",
+            reply_markup=get_webapp_inline_button()
+        )
+        # Дополнительно показываем главное меню
+        bot.send_message(
+            message.chat.id,
+            "Или выберите действие в меню ниже:",
+            reply_markup=get_main_menu()
         )
     else:
-        # Если не подписан, просим подписаться
         bot.send_message(
             message.chat.id,
-            "❌ Для доступа к боту подпишитесь на наш канал:",
+            "❌ Для доступа к боту подпишитесь на наш канал @fluxsshop.",
             reply_markup=get_subscribe_button()
         )
+        bot.send_message(
+            message.chat.id,
+            "После подписки нажмите кнопку ниже для проверки:",
+            reply_markup=get_check_button()
+        )
+
+# --- ОБРАБОТЧИК ТЕКСТОВЫХ СООБЩЕНИЙ ---
 
 @bot.message_handler(func=lambda message: True)
 def all_messages(message):
@@ -89,39 +134,101 @@ def all_messages(message):
     print(f"📨 Сообщение от {message.from_user.id}: {message.text}")
     user_id = message.from_user.id
     
-    if is_subscribed(user_id):
-        # Показываем кнопку с мини-приложением
+    if not is_subscribed(user_id):
         bot.send_message(
             message.chat.id,
-            "Выберите страну в каталоге:",
-            reply_markup=get_webapp_button()
+            "❌ Для доступа подпишитесь на канал @fluxsshop.",
+            reply_markup=get_subscribe_button()
         )
+        return
+    
+    text = message.text
+    
+    if text == "🛒 Сделать заказ":
+        bot.send_message(
+            message.chat.id,
+            "📱 Открываю каталог..."
+        )
+    
+    elif text == "📋 Список стран":
+        bot.send_message(
+            message.chat.id,
+            f"📋 Вот что есть в наличии:\n{COUNTRIES_LIST}",
+            reply_markup=get_buy_button()
+        )
+    
+    elif text == "🛒 Купить (связь с продавцом)":
+        bot.send_message(
+            message.chat.id,
+            "📞 Свяжитесь с продавцом по кнопке ниже:",
+            reply_markup=get_buy_button()
+        )
+    
     else:
         bot.send_message(
             message.chat.id,
-            "❌ Для доступа подпишитесь на канал.",
-            reply_markup=get_subscribe_button()
+            "👋 Здравствуйте, перейдите пожалуйста в мини приложение.",
+            reply_markup=get_webapp_inline_button()
+        )
+        bot.send_message(
+            message.chat.id,
+            "Или используйте кнопки меню для заказа.",
+            reply_markup=get_main_menu()
         )
 
+# --- ОБРАБОТЧИК КНОПКИ "ПРОВЕРИТЬ ПОДПИСКУ" ---
+
+@bot.callback_query_handler(func=lambda call: call.data == "check_sub")
+def check_subscription(call):
+    """Проверка подписки по нажатию кнопки"""
+    print(f"📨 Проверка подписки от {call.from_user.id}")
+    user_id = call.from_user.id
+    
+    if is_subscribed(user_id):
+        bot.edit_message_text(
+            chat_id=call.message.chat.id,
+            message_id=call.message.message_id,
+            text="✅ Подписка подтверждена! Добро пожаловать!",
+            reply_markup=None
+        )
+        bot.send_message(
+            user_id,
+            "👋 Здравствуйте, перейдите пожалуйста в мини приложение.",
+            reply_markup=get_webapp_inline_button()
+        )
+        bot.send_message(
+            user_id,
+            "Или выберите действие в меню ниже:",
+            reply_markup=get_main_menu()
+        )
+    else:
+        bot.answer_callback_query(call.id, "❌ Вы ещё не подписались на @fluxsshop!", show_alert=True)
+
 # --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ ---
+
 @bot.message_handler(content_types=['web_app_data'])
 def handle_webapp_data(message):
     """Получение данных из мини-приложения"""
     print(f"📨 Получены данные из Mini App от {message.from_user.id}")
     
+    if not is_subscribed(message.from_user.id):
+        bot.send_message(
+            message.chat.id,
+            "❌ Для заказа подпишитесь на канал @fluxsshop.",
+            reply_markup=get_subscribe_button()
+        )
+        return
+    
     try:
-        # Распаковываем JSON, который отправило приложение
         data = json.loads(message.web_app_data.data)
         
-        # Проверяем, что это заказ
         if data.get('action') == 'order':
             country = data.get('country', 'Неизвестно')
             code = data.get('code', '')
             username = data.get('username', 'Неизвестно')
             user_id = message.from_user.id
             
-            # Формируем сообщение для продавца
-            order_text = f"""📦 НОВЫЙ ЗАКАЗ!
+            order_text = f"""📦 НОВЫЙ ЗАКАЗ (Mini App)!
 
 👤 Покупатель: @{username} (ID: {user_id})
 🌍 Страна: {country}
@@ -130,47 +237,35 @@ def handle_webapp_data(message):
 
 Свяжитесь с покупателем!"""
             
-            # Отправляем заказ продавцу
             bot.send_message(SELLER_ID, order_text)
             
-            # Отправляем подтверждение пользователю
-            bot.send_message(
-                user_id, 
-                f"✅ Ваш заказ на {country} отправлен продавцу!\n\nОжидайте, с вами свяжутся в ближайшее время."
-            )
-            
-            # Дополнительно показываем кнопку с каталогом
             bot.send_message(
                 user_id,
-                "Для нового заказа нажмите кнопку ниже:",
-                reply_markup=get_webapp_button()
+                f"✅ Заказ на {country} отправлен продавцу!\nОжидайте, с вами свяжутся.",
+                reply_markup=get_webapp_inline_button()
+            )
+            bot.send_message(
+                user_id,
+                "Для нового заказа перейдите в мини-приложение или выберите действие:",
+                reply_markup=get_main_menu()
             )
             
         else:
-            print(f"⚠️ Неизвестное действие: {data}")
+            bot.send_message(
+                message.chat.id,
+                "⚠️ Неизвестная команда из приложения.",
+                reply_markup=get_main_menu()
+            )
             
     except json.JSONDecodeError as e:
         print(f"❌ Ошибка парсинга JSON: {e}")
-        bot.send_message(message.chat.id, "❌ Произошла ошибка при обработке заказа. Попробуйте снова.")
+        bot.send_message(message.chat.id, "❌ Ошибка обработки заказа.", reply_markup=get_main_menu())
     except Exception as e:
         print(f"❌ Общая ошибка: {e}")
-        bot.send_message(message.chat.id, "❌ Произошла ошибка. Попробуйте позже.")
-
-# --- КНОПКА "ПРОВЕРИТЬ ПОДПИСКУ" (если осталась) ---
-@bot.callback_query_handler(func=lambda call: call.data == "check_sub")
-def check_subscription(call):
-    user_id = call.from_user.id
-    if is_subscribed(user_id):
-        bot.edit_message_text(
-            chat_id=call.message.chat.id,
-            message_id=call.message.message_id,
-            text="✅ Подписка подтверждена! Выберите страну:",
-            reply_markup=get_webapp_button()
-        )
-    else:
-        bot.answer_callback_query(call.id, "❌ Вы ещё не подписались!", show_alert=True)
+        bot.send_message(message.chat.id, "❌ Произошла ошибка.", reply_markup=get_main_menu())
 
 # --- ЗАПУСК БОТА ---
+
 print("🔄 Запуск polling...")
 while True:
     try:
