@@ -4,14 +4,14 @@ import time
 import json
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo
 
-print("🚀 Запуск бота...")
+print("🚀 Запуск бота FluxShop...")
 
 # ==========================================
 # 🔥 ВАШИ ДАННЫЕ:
 # ==========================================
 BOT_TOKEN = "8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4"
 CHANNEL_ID = "-1004393648334"
-SELLER_ID = "7389526173"
+SELLER_ID = "7389526173"  # @iadza
 WEBAPP_URL = "https://keen-pika-acbb17.netlify.app"
 # ==========================================
 
@@ -27,19 +27,13 @@ if not all([BOT_TOKEN, CHANNEL_ID, SELLER_ID, WEBAPP_URL]):
 bot = telebot.TeleBot(BOT_TOKEN)
 print("🤖 Бот создан")
 
-# --- СПИСОК СТРАН ---
-COUNTRIES_LIST = """
-🇺🇸 - Сша (+1)
-🇮🇳 - Индия (+91)
-🇵🇭 - Филлипины (+63)
-🇨🇴 - Колумбия (+57)
-🇳🇮 - Никарагуа (+505)
-🇮🇷 - Иран (+98)
-🇲🇽 - Мексика (+52)
-🇧🇩 - Бангалдеш (+880)
-"""
+try:
+    bot.remove_webhook()
+    print("✅ Webhook удалён")
+except Exception as e:
+    print(f"⚠️ Не удалось удалить webhook: {e}")
 
-# --- ФУНКЦИИ КНОПОК ---
+# --- КНОПКИ ---
 
 def get_subscribe_button():
     keyboard = InlineKeyboardMarkup()
@@ -53,24 +47,24 @@ def get_check_button():
     keyboard.add(btn)
     return keyboard
 
-def get_webapp_inline_button():
-    keyboard = InlineKeyboardMarkup()
-    btn = InlineKeyboardButton("🚀 Перейти в мини-приложение", web_app=WebAppInfo(WEBAPP_URL))
-    keyboard.add(btn)
-    return keyboard
-
-def get_buy_button():
-    keyboard = InlineKeyboardMarkup()
-    btn = InlineKeyboardButton("🛒 Купить", url="https://t.me/iadza")
+def get_webapp_button():
+    keyboard = ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=False)
+    btn = KeyboardButton("🛒 Магазин", web_app=WebAppInfo(WEBAPP_URL))
     keyboard.add(btn)
     return keyboard
 
 def get_main_menu():
     keyboard = ReplyKeyboardMarkup(resize_keyboard=True, row_width=1)
-    btn1 = KeyboardButton("🛒 Сделать заказ", web_app=WebAppInfo(WEBAPP_URL))
-    btn2 = KeyboardButton("📋 Список стран")
-    btn3 = KeyboardButton("🛒 Купить (связь с продавцом)")
+    btn1 = KeyboardButton("🛒 Магазин", web_app=WebAppInfo(WEBAPP_URL))
+    btn2 = KeyboardButton("📋 Правила")
+    btn3 = KeyboardButton("📞 Связаться с продавцом")
     keyboard.add(btn1, btn2, btn3)
+    return keyboard
+
+def get_buy_button():
+    keyboard = InlineKeyboardMarkup()
+    btn = InlineKeyboardButton("💎 Оплатить Stars", url="https://t.me/iadza")
+    keyboard.add(btn)
     return keyboard
 
 # --- ПРОВЕРКА ПОДПИСКИ ---
@@ -83,7 +77,7 @@ def is_subscribed(user_id):
         print(f"❌ Ошибка проверки подписки: {e}")
         return False
 
-# --- ОБРАБОТЧИК КОМАНДЫ /start ---
+# --- ОБРАБОТЧИКИ ---
 
 @bot.message_handler(commands=['start'])
 def start_command(message):
@@ -94,13 +88,16 @@ def start_command(message):
         if is_subscribed(user_id):
             bot.send_message(
                 message.chat.id,
-                "👋 Здравствуйте! Выберите действие:",
+                "👋 Здравствуйте, здесь вы можете приобрести аккаунты.\n\n"
+                "Наш тгк: @fluxsshop\n"
+                "Наши отзывы: @fluxs_reviews\n\n"
+                "Ознакомьтесь с нашими правилами в описании пожалуйста!!",
                 reply_markup=get_main_menu()
             )
         else:
             bot.send_message(
                 message.chat.id,
-                "❌ Для доступа подпишитесь на канал @fluxsshop.",
+                "❌ Для доступа к магазину подпишитесь на наш канал @fluxsshop.",
                 reply_markup=get_subscribe_button()
             )
             bot.send_message(
@@ -110,8 +107,6 @@ def start_command(message):
             )
     except Exception as e:
         print(f"❌ Ошибка в start_command: {e}")
-
-# --- ОБРАБОТЧИК ТЕКСТОВЫХ СООБЩЕНИЙ ---
 
 @bot.message_handler(func=lambda message: True)
 def all_messages(message):
@@ -129,30 +124,36 @@ def all_messages(message):
         
         text = message.text
         
-        if text == "🛒 Сделать заказ":
-            bot.send_message(message.chat.id, "📱 Открываю каталог...")
-        elif text == "📋 Список стран":
+        if text == "🛒 Магазин":
             bot.send_message(
                 message.chat.id,
-                f"📋 Вот что есть в наличии:\n{COUNTRIES_LIST}",
-                reply_markup=get_buy_button()
+                "🛒 Добро пожаловать в магазин! Выберите товар в каталоге:",
+                reply_markup=get_webapp_button()
             )
-        elif text == "🛒 Купить (связь с продавцом)":
+        elif text == "📋 Правила":
             bot.send_message(
                 message.chat.id,
-                "📞 Свяжитесь с продавцом:",
+                "📋 Правила покупки и гарантии:\n"
+                "https://ваш-проект.netlify.app/rules.html"
+            )
+        elif text == "📞 Связаться с продавцом":
+            bot.send_message(
+                message.chat.id,
+                "📞 Свяжитесь с продавцом для оплаты:\n"
+                "💎 Telegram Stars принимаются на @iadza",
                 reply_markup=get_buy_button()
             )
         else:
             bot.send_message(
                 message.chat.id,
-                "👋 Используйте кнопки меню.",
+                "👋 Здравствуйте, здесь вы можете приобрести аккаунты.\n\n"
+                "Наш тгк: @fluxsshop\n"
+                "Наши отзывы: @fluxs_reviews\n\n"
+                "Ознакомьтесь с нашими правилами в описании пожалуйста!!",
                 reply_markup=get_main_menu()
             )
     except Exception as e:
         print(f"❌ Ошибка в all_messages: {e}")
-
-# --- ОБРАБОТЧИК КНОПКИ "ПРОВЕРИТЬ ПОДПИСКУ" ---
 
 @bot.callback_query_handler(func=lambda call: call.data == "check_sub")
 def check_subscription(call):
@@ -169,28 +170,22 @@ def check_subscription(call):
             )
             bot.send_message(
                 user_id,
-                "👋 Выберите действие:",
+                "👋 Здравствуйте, здесь вы можете приобрести аккаунты.\n\n"
+                "Наш тгк: @fluxsshop\n"
+                "Наши отзывы: @fluxs_reviews\n\n"
+                "Ознакомьтесь с нашими правилами в описании пожалуйста!!",
                 reply_markup=get_main_menu()
             )
         else:
-            bot.answer_callback_query(call.id, "❌ Вы ещё не подписались!", show_alert=True)
+            bot.answer_callback_query(call.id, "❌ Вы ещё не подписались на @fluxsshop!", show_alert=True)
     except Exception as e:
         print(f"❌ Ошибка в check_subscription: {e}")
-
-# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ (ИСПРАВЛЕН) ---
 
 @bot.message_handler(content_types=['web_app_data'])
 def handle_webapp_data(message):
     try:
         print(f"📨 Данные из Mini App от {message.from_user.id}")
         user_id = message.from_user.id
-        
-        # ПОЛУЧАЕМ ДАННЫЕ ПОЛЬЗОВАТЕЛЯ НАПРЯМУЮ ОТ БОТА
-        user = message.from_user
-        username = user.username or f"user_{user_id}"
-        first_name = user.first_name or ""
-        last_name = user.last_name or ""
-        full_name = f"{first_name} {last_name}".strip() or "Без имени"
         
         if not is_subscribed(user_id):
             bot.send_message(
@@ -204,33 +199,32 @@ def handle_webapp_data(message):
         print(f"📦 Получены данные: {data}")
         
         if data.get('action') == 'order':
-            country = data.get('country', 'Неизвестно')
-            code = data.get('code', '')
+            product = data.get('product', 'Неизвестно')
+            price = data.get('price', '0')
+            username = message.from_user.username or f"user_{user_id}"
+            first_name = message.from_user.first_name or ''
+            last_name = message.from_user.last_name or ''
             
-            # ФОРМИРУЕМ ЗАКАЗ С USERNAME
             order_text = f"""📦 НОВЫЙ ЗАКАЗ!
 
 👤 Покупатель: @{username} (ID: {user_id})
-📛 Имя: {full_name}
-🌍 Страна: {country}
-📱 Код: {code}
-🕐 Время: {time.strftime('%Y-%m-%d %H:%M:%S')}"""
+📛 Имя: {first_name} {last_name}
+🛒 Товар: {product}
+⭐ Цена: {price} Stars
+🕐 Время: {time.strftime('%Y-%m-%d %H:%M:%S')}
+
+💳 Оплата на @iadza"""
             
-            try:
-                bot.send_message(SELLER_ID, order_text)
-                print(f"✅ Заказ отправлен продавцу {SELLER_ID}")
-                bot.send_message(
-                    user_id,
-                    f"✅ Заказ на {country} отправлен продавцу!\nОжидайте, с вами свяжутся.",
-                    reply_markup=get_main_menu()
-                )
-            except Exception as e:
-                print(f"❌ Ошибка отправки продавцу: {e}")
-                bot.send_message(
-                    user_id,
-                    "❌ Ошибка отправки заказа. Попробуйте позже.",
-                    reply_markup=get_main_menu()
-                )
+            bot.send_message(SELLER_ID, order_text)
+            print(f"✅ Заказ отправлен продавцу {SELLER_ID}")
+            
+            bot.send_message(
+                user_id,
+                f"✅ Заказ на {product} принят!\n\n"
+                f"⭐ Для оплаты переведите {price} Stars на @iadza\n"
+                f"После оплаты напишите продавцу для получения товара.",
+                reply_markup=get_main_menu()
+            )
         else:
             bot.send_message(
                 user_id,
@@ -240,24 +234,10 @@ def handle_webapp_data(message):
             
     except json.JSONDecodeError as e:
         print(f"❌ Ошибка JSON: {e}")
-        try:
-            bot.send_message(
-                message.chat.id,
-                "❌ Ошибка обработки заказа. Попробуйте снова.",
-                reply_markup=get_main_menu()
-            )
-        except:
-            pass
+        bot.send_message(message.chat.id, "❌ Ошибка обработки заказа.", reply_markup=get_main_menu())
     except Exception as e:
         print(f"❌ Ошибка в handle_webapp_data: {e}")
-        try:
-            bot.send_message(
-                message.chat.id,
-                "❌ Произошла ошибка. Попробуйте снова.",
-                reply_markup=get_main_menu()
-            )
-        except:
-            pass
+        bot.send_message(message.chat.id, "❌ Произошла ошибка.", reply_markup=get_main_menu())
 
 # --- ЗАПУСК БОТА ---
 
