@@ -9,10 +9,10 @@ print("🚀 Запуск бота...")
 # ==========================================
 # 🔥 ВАШИ ДАННЫЕ (исправлены):
 # ==========================================
-BOT_TOKEN = 8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4
-CHANNEL_ID = -1004393648334  # ⚠️ ПРОВЕРЬТЕ ЭТО ЧЕРЕЗ @getmyid_bot
-SELLER_ID = 7389526173       # ⚠️ ПРОВЕРЬТЕ ЭТО (ID @iadza)
-WEBAPP_URL = https://keen-pika-acbb17.netlify.app  # ⚠️ УБРАЛ СЛЕШ В КОНЦЕ
+BOT_TOKEN = "8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4"
+CHANNEL_ID = "-1004393648334"
+SELLER_ID = "7389526173"
+WEBAPP_URL = "https://keen-pika-acbb17.netlify.app"
 # ==========================================
 
 print(f"✅ Токен: {'ДА' if BOT_TOKEN else 'НЕТ'}")
@@ -73,7 +73,7 @@ def get_main_menu():
     keyboard.add(btn1, btn2, btn3)
     return keyboard
 
-# --- ПРОВЕРКА ПОДПИСКИ (С ЗАЩИТОЙ ОТ ОШИБОК) ---
+# --- ПРОВЕРКА ПОДПИСКИ ---
 
 def is_subscribed(user_id):
     try:
@@ -81,7 +81,6 @@ def is_subscribed(user_id):
         return member.status in ['creator', 'administrator', 'member']
     except Exception as e:
         print(f"❌ Ошибка проверки подписки: {e}")
-        # Если бот не может проверить (нет прав или неверный ID) - возвращаем False
         return False
 
 # --- ОБРАБОТЧИК КОМАНДЫ /start ---
@@ -178,7 +177,7 @@ def check_subscription(call):
     except Exception as e:
         print(f"❌ Ошибка в check_subscription: {e}")
 
-# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ (САМЫЙ ВАЖНЫЙ) ---
+# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ ---
 
 @bot.message_handler(content_types=['web_app_data'])
 def handle_webapp_data(message):
@@ -186,7 +185,6 @@ def handle_webapp_data(message):
         print(f"📨 Данные из Mini App от {message.from_user.id}")
         user_id = message.from_user.id
         
-        # Проверяем подписку
         if not is_subscribed(user_id):
             bot.send_message(
                 user_id,
@@ -195,7 +193,6 @@ def handle_webapp_data(message):
             )
             return
         
-        # Парсим данные
         data = json.loads(message.web_app_data.data)
         print(f"📦 Получены данные: {data}")
         
@@ -204,7 +201,6 @@ def handle_webapp_data(message):
             code = data.get('code', '')
             username = data.get('username', 'Неизвестно')
             
-            # Отправляем заказ продавцу
             order_text = f"""📦 НОВЫЙ ЗАКАЗ!
 
 👤 Покупатель: @{username} (ID: {user_id})
@@ -212,24 +208,21 @@ def handle_webapp_data(message):
 📱 Код: {code}
 🕐 Время: {time.strftime('%Y-%m-%d %H:%M:%S')}"""
             
-            # ПЫТАЕМСЯ ОТПРАВИТЬ ПРОДАВЦУ
             try:
                 bot.send_message(SELLER_ID, order_text)
                 print(f"✅ Заказ отправлен продавцу {SELLER_ID}")
-                # Подтверждение пользователю
                 bot.send_message(
                     user_id,
                     f"✅ Заказ на {country} отправлен продавцу!\nОжидайте, с вами свяжутся.",
                     reply_markup=get_main_menu()
                 )
             except Exception as e:
-                print(f"❌ НЕ УДАЛОСЬ ОТПРАВИТЬ ПРОДАВЦУ: {e}")
+                print(f"❌ Ошибка отправки продавцу: {e}")
                 bot.send_message(
                     user_id,
-                    "❌ Ошибка отправки заказа. Попробуйте позже или свяжитесь с продавцом вручную: @iadza",
+                    "❌ Ошибка отправки заказа. Попробуйте позже.",
                     reply_markup=get_main_menu()
                 )
-            
         else:
             bot.send_message(
                 user_id,
@@ -258,7 +251,7 @@ def handle_webapp_data(message):
         except:
             pass
 
-# --- ЗАПУСК БОТА С АВТОПЕРЕЗАПУСКОМ ---
+# --- ЗАПУСК БОТА ---
 
 print("🔄 Запуск polling...")
 
