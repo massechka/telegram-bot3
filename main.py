@@ -55,6 +55,13 @@ def get_subscribe_button():
     keyboard.add(btn)
     return keyboard
 
+# Кнопка "Купить" с ссылкой на @iadza
+def get_buy_button():
+    keyboard = InlineKeyboardMarkup()
+    btn = InlineKeyboardButton("🛒 Купить", url="https://t.me/iadza")
+    keyboard.add(btn)
+    return keyboard
+
 # Обработчик команды /start
 @bot.message_handler(commands=['start'])
 def start_command(message):
@@ -62,7 +69,11 @@ def start_command(message):
     user_id = message.from_user.id
     
     if is_subscribed(user_id):
-        bot.send_message(message.chat.id, f"Здравствуйте, вот что есть в наличии:\n{COUNTRIES}")
+        bot.send_message(
+            message.chat.id, 
+            f"Здравствуйте, вот что есть в наличии:\n{COUNTRIES}",
+            reply_markup=get_buy_button()
+        )
     else:
         bot.send_message(
             message.chat.id,
@@ -82,7 +93,8 @@ def handle_callback(call):
             bot.edit_message_text(
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,
-                text=f"✅ Подписка подтверждена!\n\nЗдравствуйте, вот что есть в наличии:\n{COUNTRIES}"
+                text=f"✅ Подписка подтверждена!\n\nЗдравствуйте, вот что есть в наличии:\n{COUNTRIES}",
+                reply_markup=get_buy_button()
             )
         else:
             bot.edit_message_text(
@@ -99,7 +111,11 @@ def all_messages(message):
     user_id = message.from_user.id
     
     if is_subscribed(user_id):
-        bot.send_message(message.chat.id, f"Здравствуйте, вот что есть в наличии:\n{COUNTRIES}")
+        bot.send_message(
+            message.chat.id, 
+            f"Здравствуйте, вот что есть в наличии:\n{COUNTRIES}",
+            reply_markup=get_buy_button()
+        )
     else:
         bot.send_message(
             message.chat.id,
