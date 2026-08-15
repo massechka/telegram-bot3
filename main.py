@@ -7,12 +7,12 @@ from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, KeyboardBu
 print("🚀 Запуск бота...")
 
 # ==========================================
-# 🔥 ВСТАВЬТЕ ВАШИ ДАННЫЕ СЮДА:
+# 🔥 ВАШИ ДАННЫЕ (исправлены):
 # ==========================================
 BOT_TOKEN = "8917418368:AAFzB9LzRbNnYUF8YCK7ILKoGhWWnBLvXs4"
-CHANNEL_ID = "-1004393648334"
-SELLER_ID = "7389526173"
-WEBAPP_URL = "https://keen-pika-acbb17.netlify.app/"
+CHANNEL_ID = "-1004393648334"  # ⚠️ ПРОВЕРЬТЕ ЭТО ЧЕРЕЗ @getmyid_bot
+SELLER_ID = "7389526173"       # ⚠️ ПРОВЕРЬТЕ ЭТО (ID @iadza)
+WEBAPP_URL = "https://keen-pika-acbb17.netlify.app"  # ⚠️ УБРАЛ СЛЕШ В КОНЦЕ
 # ==========================================
 
 print(f"✅ Токен: {'ДА' if BOT_TOKEN else 'НЕТ'}")
@@ -73,7 +73,7 @@ def get_main_menu():
     keyboard.add(btn1, btn2, btn3)
     return keyboard
 
-# --- ПРОВЕРКА ПОДПИСКИ ---
+# --- ПРОВЕРКА ПОДПИСКИ (С ЗАЩИТОЙ ОТ ОШИБОК) ---
 
 def is_subscribed(user_id):
     try:
@@ -81,6 +81,7 @@ def is_subscribed(user_id):
         return member.status in ['creator', 'administrator', 'member']
     except Exception as e:
         print(f"❌ Ошибка проверки подписки: {e}")
+        # Если бот не может проверить (нет прав или неверный ID) - возвращаем False
         return False
 
 # --- ОБРАБОТЧИК КОМАНДЫ /start ---
@@ -177,7 +178,7 @@ def check_subscription(call):
     except Exception as e:
         print(f"❌ Ошибка в check_subscription: {e}")
 
-# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ ---
+# --- ОБРАБОТЧИК ДАННЫХ ИЗ МИНИ-ПРИЛОЖЕНИЯ (САМЫЙ ВАЖНЫЙ) ---
 
 @bot.message_handler(content_types=['web_app_data'])
 def handle_webapp_data(message):
@@ -211,15 +212,24 @@ def handle_webapp_data(message):
 📱 Код: {code}
 🕐 Время: {time.strftime('%Y-%m-%d %H:%M:%S')}"""
             
-            bot.send_message(SELLER_ID, order_text)
-            print(f"✅ Заказ отправлен продавцу {SELLER_ID}")
+            # ПЫТАЕМСЯ ОТПРАВИТЬ ПРОДАВЦУ
+            try:
+                bot.send_message(SELLER_ID, order_text)
+                print(f"✅ Заказ отправлен продавцу {SELLER_ID}")
+                # Подтверждение пользователю
+                bot.send_message(
+                    user_id,
+                    f"✅ Заказ на {country} отправлен продавцу!\nОжидайте, с вами свяжутся.",
+                    reply_markup=get_main_menu()
+                )
+            except Exception as e:
+                print(f"❌ НЕ УДАЛОСЬ ОТПРАВИТЬ ПРОДАВЦУ: {e}")
+                bot.send_message(
+                    user_id,
+                    "❌ Ошибка отправки заказа. Попробуйте позже или свяжитесь с продавцом вручную: @iadza",
+                    reply_markup=get_main_menu()
+                )
             
-            # Подтверждение пользователю
-            bot.send_message(
-                user_id,
-                f"✅ Заказ на {country} отправлен продавцу!\nОжидайте, с вами свяжутся.",
-                reply_markup=get_main_menu()
-            )
         else:
             bot.send_message(
                 user_id,
