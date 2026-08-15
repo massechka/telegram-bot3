@@ -134,7 +134,7 @@ def all_messages(message):
             bot.send_message(
                 message.chat.id,
                 "📋 Правила покупки и гарантии:\n"
-                "https://ваш-проект.netlify.app/rules.html"
+                "https://fluxsahops.netlify.app/rules.html"
             )
         elif text == "📞 Связаться с продавцом":
             bot.send_message(
